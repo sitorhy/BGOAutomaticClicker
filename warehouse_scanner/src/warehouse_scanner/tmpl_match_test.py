@@ -7,7 +7,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_IMG_PATH = ROOT / "res" / "input_chain_01" / "Screenshot_20261120-023123.png"
-DEFAULT_TEMPLATE_PATH = ROOT / "res" / "徽标" / "金卡Saber.png"
+# DEFAULT_TEMPLATE_PATH = ROOT / "res" / "徽标" / "金卡Saber.png"
+DEFAULT_TEMPLATE_PATH = ROOT / "res" / "冠位徽标" / "冠位Beast.png"
 
 
 def match_template(image: np.ndarray, template: np.ndarray, threshold: float) -> list[dict]:

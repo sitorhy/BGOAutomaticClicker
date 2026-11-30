@@ -56,7 +56,6 @@ def hsv_test(img_path: Path) -> None:
         draw.rectangle([x1, y1, x2, y2], outline="red", width=2)
     vis.save(out_dir / "binary_s_test_expanded_regions.png")
 
-    # V 通道：二值化 -> 膨胀 -> 降噪 -> 轮廓碎片 -> 网格拟合
     grey_v = Image.open(out_dir / "channel_v.png").convert("L")
     table = [0 if i < 220 else 255 for i in range(256)]
     binary_img = grey_v.point(table, mode="L")
@@ -76,6 +75,19 @@ def hsv_test(img_path: Path) -> None:
             denoised[labeled == region_id] = False
     denoised_img = Image.fromarray((denoised * 255).astype(np.uint8))
     denoised_img.save(out_dir / "binary_v_test_denoised.png")
+
+    print(f"V 通道合并后共检测到 {num_features} 个区域")
+
+    vis = denoised_img.convert("RGB")
+    draw = ImageDraw.Draw(vis)
+    for region_id in range(1, num_features + 1):
+        ys, xs = np.where(labeled == region_id)
+        if len(xs) == 0:
+            continue
+        x1, y1, x2, y2 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+        draw.rectangle([x1, y1, x2, y2], outline="red", width=2)
+    vis.save(out_dir / "binary_v_test_expanded_regions.png")
+
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ dependencies = [
     "rapidocr-onnxruntime>=1.4.4",
     "scipy>=1.18.1",
     "scipy-stubs~=1.18.1",
+    "ultralytics>=8.4.220",
 ]
 
 [project.scripts]
