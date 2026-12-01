@@ -43,8 +43,12 @@ def load_classes(
     classes_json: Path = DEFAULT_CLASSES_JSON,
 ) -> tuple[dict[str, int], dict[int, str]]:
     data = json.loads(classes_json.read_text(encoding="utf-8"))
-    id_by_name = {Path(entry["image"]).name: entry["id"] for entry in data["classes"]}
-    name_by_id = {entry["id"]: entry["name"] for entry in data["classes"]}
+    id_by_name: dict[str, int] = {}
+    name_by_id: dict[int, str] = {}
+    for entry in data:
+        name_by_id[entry["id"]] = entry["name"]
+        for image in entry["images"]:
+            id_by_name[Path(image).name] = entry["id"]
     return id_by_name, name_by_id
 
 

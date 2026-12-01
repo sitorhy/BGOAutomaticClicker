@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Union
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from warehouse_scanner.config import BG_DIR, RES_DIR, TEMP_DIR
+from warehouse_scanner.config import BG_DIR, RES_DIR, ROOT_DIR, TEMP_DIR
 
 
 ImageInput = Union[Path, np.ndarray, Image.Image]
@@ -38,6 +38,14 @@ class ChainNode:
         else:
             self._mask_path = None
             self._mask = None
+
+        # 标注坐标与尺寸
+        self.x = 0
+        self.y = 0
+        self.width = 0
+        self.height = 0
+        # 备注文本 跟标注无关，绘制在图片上的额外信息
+        self.mark = ""
 
     @property
     def image_path(self) -> Path | None:
@@ -223,45 +231,144 @@ class ClassifyChainNode(ChainNode):
 
 
 class ClassifyChain(Chain):
-    """分流链：把输入目录下的徽标图片转为单节点合成链，按文件名打上稀有度+职阶标记。
+    """分流链：从 emblem_classes.json 读取职阶分类，把每张徽标图转为单节点合成链。
 
-    黑卡额外带 "铁卡" 别名；search(tags) 返回 tags 全部命中的节点，与 output 同类型，
-    可直接作为输出口接入后续链。
+    JSON 每项为 {id, name, desc, images}，images 是相对项目根的路径；职阶取 name，
+    稀有度取文件名中文前缀（如 金卡/冠位/剧情）。黑卡附加 "铁卡" 别名，
+    Extra1/Extra2 附加 "Extra" 别名。search(tags) 返回 tags 全部命中的节点，
+    与 output 同类型，可直接作为输出口接入后续链。
     """
 
-    def __init__(self, input_dir_list: list[Path]):
+    def __init__(self, classes_json: Path = RES_DIR / "emblem_classes.json"):
         super().__init__()
-        self.input_dir_list = input_dir_list
+        self.classes_json = Path(classes_json)
 
     @staticmethod
-    def tags_from_stem(stem: str) -> list[str]:
-        # 文件名 = 中文稀有度 + 职阶（首个 ASCII 字母处切开），如 银卡Archer、冠位Extra1
+    def rarity_from_stem(stem: str) -> str:
+        # 文件名 = 中文稀有度 + 职阶（首个 ASCII 字母处切开），如 银卡Archer、剧情Beast2
         split = next((i for i, ch in enumerate(stem) if ch.isascii() and ch.isalpha()), len(stem))
-        rarity, servant_class = stem[:split], stem[split:]
+        return stem[:split]
+
+    def tags_for(self, image_path: Path, class_name: str) -> list[str]:
+        rarity = self.rarity_from_stem(image_path.stem)
         tags = ["黑卡", "铁卡"] if rarity == "黑卡" else [rarity]
-        if servant_class:
-            tags.append(servant_class)
-        if servant_class == "Extra1":
-            tags.append("Extra")
-        if servant_class == "Extra2":
+        tags.append(class_name)
+        if class_name in ("Extra1", "Extra2"):
             tags.append("Extra")
         return tags
 
     def output(self) -> list[ChainNode]:
         if len(self.nodes) > 0:
             return self.nodes
+        classes = json.loads(self.classes_json.read_text(encoding="utf-8"))
         nodes: list[ClassifyChainNode] = []
-        for input_dir in self.input_dir_list:
-            input_dir = Path(input_dir)
-            if not input_dir.is_dir():
-                print(f"{YELLOW}输入目录 {input_dir} 不存在，跳过{RESET}")
-                continue
-            for image_path in sorted(input_dir.iterdir()):
-                if image_path.is_file() and image_path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-                    nodes.append(ClassifyChainNode(image_path, tags=self.tags_from_stem(image_path.stem)))
+        for entry in classes:
+            for rel_path in entry["images"]:
+                image_path = ROOT_DIR / rel_path
+                if not image_path.is_file():
+                    print(f"{YELLOW}图片 {rel_path} 不存在，跳过{RESET}")
+                    continue
+                node = ClassifyChainNode(image_path, tags=self.tags_for(image_path, entry["name"]))
+                node.mark = image_path.stem
+                nodes.append(node)
         self.nodes = nodes
         return nodes
 
     def search(self, tags: list[str]) -> list[ChainNode]:
         wanted = set(tags)
         return [node for node in self.output() if wanted.issubset(node.tags)]
+
+
+class GridChain(Chain):
+    """网格合成链：把徽标节点按 row*column 一批合成到网格画布上，可作正/负样本。
+
+    每行从左到右、每列从上到下放置，标注坐标 (x, y, width, height) 写回各徽标节点；
+    超出单批容量自动分批，文件名带批次序号避免覆盖。画布默认透明背景，需要纯色
+    背景时把输出节点接入 BackgroundChain（bg_nodes 给同尺寸的纯色图）。
+    draw_label=True 时在画布上绘制各徽标的标注边框与 mark 文本。
+    """
+
+    def __init__(
+        self,
+        nodes: list[ChainNode],
+        output_dir: Path = TEMP_DIR,
+        offset_x: int = 10,
+        offset_y: int = 10,
+        width: int = 640,
+        height: int = 640,
+        gap: int = 4,
+        grid_width: int = 100,
+        grid_height: int = 100,
+        column: int = 6,
+        row: int = 6,
+        output_img_suffix: str = "grid",
+        output_img_prefix: str = "",
+        shuffle: bool = False,
+        draw_label: bool = False,
+    ):
+        super().__init__(nodes)
+        self.output_dir = Path(output_dir)
+        self.offset_x = offset_x
+        self.offset_y = offset_y
+        self.width = width
+        self.height = height
+        self.gap = gap
+        self.grid_width = grid_width
+        self.grid_height = grid_height
+        self.column = column
+        self.row = row
+        self.output_img_suffix = output_img_suffix
+        self.output_img_prefix = output_img_prefix
+        self.shuffle = shuffle
+        self.draw_label = draw_label
+
+    @staticmethod
+    def _label_font(size: int = 12):
+        for path in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+            if Path(path).exists():
+                return ImageFont.truetype(path, size)
+        return ImageFont.load_default()
+
+    def place(self, node: ChainNode, idx: int) -> tuple[Image.Image, int, int]:
+        img = node.image
+        w, h = img.size
+        if w > self.grid_width or h > self.grid_height:
+            scale = min(self.grid_width / w, self.grid_height / h)
+            w, h = round(w * scale), round(h * scale)
+            img = img.resize((w, h), Image.Resampling.LANCZOS)
+        r, c = divmod(idx, self.column)
+        x = self.offset_x + c * (self.grid_width + self.gap) + (self.grid_width - w) // 2
+        y = self.offset_y + r * (self.grid_height + self.gap) + (self.grid_height - h) // 2
+        return img, x, y
+
+    def output(self) -> list[ChainNode]:
+        nodes = list(self.nodes)
+        if self.shuffle:
+            random.shuffle(nodes)
+
+        capacity = self.row * self.column
+        grid_nodes = []
+        for batch_idx, start in enumerate(range(0, len(nodes), capacity)):
+            batch = nodes[start:start + capacity]
+            canvas = Image.new("RGBA", (self.width, self.height), (0, 0, 0, 0))
+            for idx, node in enumerate(batch):
+                img, x, y = self.place(node, idx)
+                canvas.alpha_composite(img, (x, y))
+                node.x, node.y, node.width, node.height = x, y, img.width, img.height
+
+            if self.draw_label:
+                draw = ImageDraw.Draw(canvas)
+                font = self._label_font()
+                for node in batch:
+                    draw.rectangle((node.x, node.y, node.x + node.width - 1, node.y + node.height - 1),
+                                   outline=(255, 0, 0, 255))
+                    if node.mark:
+                        draw.text((node.x, max(0, node.y - 14)), node.mark,
+                                  fill=(255, 0, 0, 255), font=font)
+
+            name_parts = [self.output_img_prefix, str(batch_idx), self.output_img_suffix]
+            output_path = self.output_dir / ("_".join(p for p in name_parts if p) + ".png")
+            ChainNode(canvas).save(output_path)
+            grid_nodes.append(ChainNode(output_path))
+        return grid_nodes

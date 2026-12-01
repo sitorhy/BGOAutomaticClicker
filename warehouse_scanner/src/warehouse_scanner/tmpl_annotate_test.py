@@ -17,7 +17,7 @@ def tmpl_annotate_test(image_path: Path = DEFAULT_IMAGE, threshold: float = 0.8)
     data = json.loads(CLASSES_JSON.read_text(encoding="utf-8"))
 
     # 全量
-    # templates = [ROOT / entry["image"] for entry in data["classes"]]
+    # templates = [ROOT / image for entry in data for image in entry["images"]]
 
     # 单例
     templates = [

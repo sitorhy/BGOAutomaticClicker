@@ -1,13 +1,24 @@
+import json
 import unittest
 
-from warehouse_scanner.chain import ClassifyChain, ClassifyChainNode
-from warehouse_scanner.config import RES_DIR
+import numpy as np
+from PIL import Image
 
-EMBLEM_DIRS = [RES_DIR / "徽标", RES_DIR / "冠位徽标"]
+from warehouse_scanner.chain import BackgroundChain, ChainNode, ClassifyChain, ClassifyChainNode, GridChain
+from warehouse_scanner.config import RES_DIR, ROOT_DIR, TEMP_DIR
+
+CLASSES_JSON = RES_DIR / "emblem_classes.json"
+EXPECTED_IMAGES = [
+    ROOT_DIR / rel
+    for entry in json.loads(CLASSES_JSON.read_text(encoding="utf-8"))
+    for rel in entry["images"]
+    if (ROOT_DIR / rel).is_file()
+]
+OUT_DIR = TEMP_DIR / "徽标_test.py"
 
 
 def make_chain() -> ClassifyChain:
-    return ClassifyChain(EMBLEM_DIRS)
+    return ClassifyChain(CLASSES_JSON)
 
 
 class TestUnit(unittest.TestCase):
@@ -19,10 +30,11 @@ class TestUnit(unittest.TestCase):
         for node in nodes:
             self.assertIsInstance(node, ClassifyChainNode)
             self.assertTrue(node.image_path.exists())
-            print(f"{node.image_path.parent.name}/{node.image_path.name} -> tags={node.tags}")
+            self.assertEqual(node.mark, node.image_path.stem)
+            print(f"{node.image_path.parent.name}/{node.image_path.name} -> tags={node.tags} mark={node.mark}")
         self.assertGreater(len(nodes), 0)
-        # 每张图恰好一个节点，且黑卡带铁卡别名
-        self.assertEqual(len(nodes), sum(len(list(d.iterdir())) for d in EMBLEM_DIRS))
+        # JSON 中每张存在的图片恰好一个节点（缺失路径跳过），且黑卡带铁卡别名
+        self.assertEqual({n.image_path for n in nodes}, set(EXPECTED_IMAGES))
         black = [n for n in nodes if "黑卡" in n.tags]
         self.assertTrue(black)
         for node in black:
@@ -42,6 +54,62 @@ class TestUnit(unittest.TestCase):
             {n.image_path for n in chain.search(["铁卡"])},
         )
         self.assertEqual(chain.search(["不存在的标签"]), [])
+
+    def test_grid_output(self):
+        chain = make_chain()
+        emblem_nodes = chain.output()
+        grid_nodes = GridChain(emblem_nodes, output_dir=OUT_DIR, output_img_prefix="grid").output()
+
+        capacity = 6 * 6
+        self.assertEqual(len(grid_nodes), -(-len(emblem_nodes) // capacity))
+        for batch_idx, grid in enumerate(grid_nodes):
+            self.assertTrue(grid.image_path.exists())
+            self.assertEqual(grid.image.size, (640, 640))
+            print(f"\n=== batch {batch_idx}: {grid.image_path} ===")
+
+        # 标注坐标写回徽标节点：默认参数下 batch0 首图 金卡ALL 80x80 居中于 (20, 20)
+        first = emblem_nodes[0]
+        self.assertEqual(Image.open(first.image_path).size, (80, 80))
+        self.assertEqual((first.x, first.y, first.width, first.height), (20, 20, 80, 80))
+        # 第 2 行第 2 列（idx=7）：x = 10 + 1*(100+4) + (100-w)//2
+        node7 = emblem_nodes[7]
+        w, h = Image.open(node7.image_path).size
+        self.assertEqual(node7.x, 10 + 104 + (100 - w) // 2)
+        self.assertEqual(node7.y, 10 + 104 + (100 - h) // 2)
+        # 第二批次从画布左上角重新计行计列
+        next_batch = emblem_nodes[capacity]
+        self.assertEqual(next_batch.x, (100 - next_batch.width) // 2 + 10)
+        self.assertEqual(next_batch.y, (100 - next_batch.height) // 2 + 10)
+        for node in emblem_nodes:
+            print(f"{node.image_path.name} -> x={node.x} y={node.y} w={node.width} h={node.height}")
+
+    def test_grid_white_background(self):
+        chain = make_chain()
+        emblem_nodes = chain.search(["Saber"])
+        self.assertGreater(len(emblem_nodes), 1)
+        grid_nodes = GridChain(emblem_nodes, output_dir=OUT_DIR, output_img_prefix="white").output()
+
+        white = ChainNode(Image.new("RGB", (640, 640), "white"))
+        bg_out = BackgroundChain([white], grid_nodes).output()
+        self.assertEqual(len(bg_out), len(grid_nodes))
+        for node in bg_out:
+            self.assertEqual(node.image.getpixel((0, 0)), (255, 255, 255, 255))
+            self.assertEqual(node.image.getpixel((639, 639)), (255, 255, 255, 255))
+            print(f"\n=== 白色背景合成图: {node.image_path} ===")
+
+    def test_grid_draw_label(self):
+        chain = make_chain()
+        emblem_nodes = chain.search(["ALL"])
+        self.assertEqual(len(emblem_nodes), 3)
+        grid_nodes = GridChain(emblem_nodes, output_dir=OUT_DIR, output_img_prefix="label", draw_label=True).output()
+        white = ChainNode(Image.new("RGB", (640, 640), "white"))
+        bg_out = BackgroundChain([white], grid_nodes).output()
+
+        for node in bg_out:
+            red = np.array([255, 0, 0])
+            mask = (np.asarray(node.image.convert("RGB")) == red).all(axis=2)
+            self.assertTrue(mask.any(), "标注边框/文字应绘制到合成图上")
+            print(f"\n=== 标注绘制图: {node.image_path} ===")
 
 
 if __name__ == "__main__":

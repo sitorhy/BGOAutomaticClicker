@@ -1,60 +1,375 @@
-{
-  "count": 55,
-  "classes": [
-    {"id": 0, "name": "金卡ALL", "rarity": "gold", "servant_class": "ALL", "image": "res/徽标/金卡ALL.png"},
-    {"id": 1, "name": "金卡Alterego", "rarity": "gold", "servant_class": "Alterego", "image": "res/徽标/金卡Alterego.png"},
-    {"id": 2, "name": "金卡Archer", "rarity": "gold", "servant_class": "Archer", "image": "res/徽标/金卡Archer.png"},
-    {"id": 3, "name": "金卡Assassin", "rarity": "gold", "servant_class": "Assassin", "image": "res/徽标/金卡Assassin.png"},
-    {"id": 4, "name": "金卡Avenger", "rarity": "gold", "servant_class": "Avenger", "image": "res/徽标/金卡Avenger.png"},
-    {"id": 5, "name": "金卡Beast", "rarity": "gold", "servant_class": "Beast", "image": "res/徽标/金卡Beast.png"},
-    {"id": 6, "name": "金卡Berserker", "rarity": "gold", "servant_class": "Berserker", "image": "res/徽标/金卡Berserker.png"},
-    {"id": 7, "name": "金卡Caster", "rarity": "gold", "servant_class": "Caster", "image": "res/徽标/金卡Caster.png"},
-    {"id": 8, "name": "金卡Foreigner", "rarity": "gold", "servant_class": "Foreigner", "image": "res/徽标/金卡Foreigner.png"},
-    {"id": 9, "name": "金卡Lancer", "rarity": "gold", "servant_class": "Lancer", "image": "res/徽标/金卡Lancer.png"},
-    {"id": 10, "name": "金卡MoonCancer", "rarity": "gold", "servant_class": "MoonCancer", "image": "res/徽标/金卡MoonCancer.png"},
-    {"id": 11, "name": "金卡Pretender", "rarity": "gold", "servant_class": "Pretender", "image": "res/徽标/金卡Pretender.png"},
-    {"id": 12, "name": "金卡Rider", "rarity": "gold", "servant_class": "Rider", "image": "res/徽标/金卡Rider.png"},
-    {"id": 13, "name": "金卡Ruler", "rarity": "gold", "servant_class": "Ruler", "image": "res/徽标/金卡Ruler.png"},
-    {"id": 14, "name": "金卡Saber", "rarity": "gold", "servant_class": "Saber", "image": "res/徽标/金卡Saber.png"},
-    {"id": 15, "name": "金卡Shielder", "rarity": "gold", "servant_class": "Shielder", "image": "res/徽标/金卡Shielder.png"},
-    {"id": 16, "name": "银卡ALL", "rarity": "silver", "servant_class": "ALL", "image": "res/徽标/银卡ALL.png"},
-    {"id": 17, "name": "银卡Alterego", "rarity": "silver", "servant_class": "Alterego", "image": "res/徽标/银卡Alterego.png"},
-    {"id": 18, "name": "银卡Archer", "rarity": "silver", "servant_class": "Archer", "image": "res/徽标/银卡Archer.png"},
-    {"id": 19, "name": "银卡Assassin", "rarity": "silver", "servant_class": "Assassin", "image": "res/徽标/银卡Assassin.png"},
-    {"id": 20, "name": "银卡Avenger", "rarity": "silver", "servant_class": "Avenger", "image": "res/徽标/银卡Avenger.png"},
-    {"id": 21, "name": "银卡Berserker", "rarity": "silver", "servant_class": "Berserker", "image": "res/徽标/银卡Berserker.png"},
-    {"id": 22, "name": "银卡Caster", "rarity": "silver", "servant_class": "Caster", "image": "res/徽标/银卡Caster.png"},
-    {"id": 23, "name": "银卡Extra2", "rarity": "silver", "servant_class": "Extra2", "image": "res/徽标/银卡Extra2.png"},
-    {"id": 24, "name": "银卡Lancer", "rarity": "silver", "servant_class": "Lancer", "image": "res/徽标/银卡Lancer.png"},
-    {"id": 25, "name": "银卡Rider", "rarity": "silver", "servant_class": "Rider", "image": "res/徽标/银卡Rider.png"},
-    {"id": 26, "name": "银卡Saber", "rarity": "silver", "servant_class": "Saber", "image": "res/徽标/银卡Saber.png"},
-    {"id": 27, "name": "银卡Shielder", "rarity": "silver", "servant_class": "Shielder", "image": "res/徽标/银卡Shielder.png"},
-    {"id": 28, "name": "铜卡ALL", "rarity": "bronze", "servant_class": "ALL", "image": "res/徽标/铜卡ALL.png"},
-    {"id": 29, "name": "铜卡Archer", "rarity": "bronze", "servant_class": "Archer", "image": "res/徽标/铜卡Archer.png"},
-    {"id": 30, "name": "铜卡Assassin", "rarity": "bronze", "servant_class": "Assassin", "image": "res/徽标/铜卡Assassin.png"},
-    {"id": 31, "name": "铜卡Berserker", "rarity": "bronze", "servant_class": "Berserker", "image": "res/徽标/铜卡Berserker.png"},
-    {"id": 32, "name": "铜卡Caster", "rarity": "bronze", "servant_class": "Caster", "image": "res/徽标/铜卡Caster.png"},
-    {"id": 33, "name": "铜卡Lancer", "rarity": "bronze", "servant_class": "Lancer", "image": "res/徽标/铜卡Lancer.png"},
-    {"id": 34, "name": "铜卡Rider", "rarity": "bronze", "servant_class": "Rider", "image": "res/徽标/铜卡Rider.png"},
-    {"id": 35, "name": "铜卡Saber", "rarity": "bronze", "servant_class": "Saber", "image": "res/徽标/铜卡Saber.png"},
-    {"id": 36, "name": "铜卡Shielder", "rarity": "bronze", "servant_class": "Shielder", "image": "res/徽标/铜卡Shielder.png"},
-    {"id": 37, "name": "黑卡Avenger", "rarity": "black", "servant_class": "Avenger", "image": "res/徽标/黑卡Avenger.png"},
-    {"id": 38, "name": "冠位Alterego", "rarity": "grand", "servant_class": "Alterego", "image": "res/冠位徽标/冠位Alterego.png"},
-    {"id": 39, "name": "冠位Archer", "rarity": "grand", "servant_class": "Archer", "image": "res/冠位徽标/冠位Archer.png"},
-    {"id": 40, "name": "冠位Assassin", "rarity": "grand", "servant_class": "Assassin", "image": "res/冠位徽标/冠位Assassin.png"},
-    {"id": 41, "name": "冠位Avenger", "rarity": "grand", "servant_class": "Avenger", "image": "res/冠位徽标/冠位Avenger.png"},
-    {"id": 42, "name": "冠位Beast", "rarity": "grand", "servant_class": "Beast", "image": "res/冠位徽标/冠位Beast.png"},
-    {"id": 43, "name": "冠位Berserker", "rarity": "grand", "servant_class": "Berserker", "image": "res/冠位徽标/冠位Berserker.png"},
-    {"id": 44, "name": "冠位Caster", "rarity": "grand", "servant_class": "Caster", "image": "res/冠位徽标/冠位Caster.png"},
-    {"id": 45, "name": "冠位Extra", "rarity": "grand", "servant_class": "Extra", "image": "res/冠位徽标/冠位Extra.png"},
-    {"id": 46, "name": "冠位Extra1", "rarity": "grand", "servant_class": "Extra1", "image": "res/冠位徽标/冠位Extra1.png"},
-    {"id": 47, "name": "冠位Foreigner", "rarity": "grand", "servant_class": "Foreigner", "image": "res/冠位徽标/冠位Foreigner.png"},
-    {"id": 48, "name": "冠位Lancer", "rarity": "grand", "servant_class": "Lancer", "image": "res/冠位徽标/冠位Lancer.png"},
-    {"id": 49, "name": "冠位MoonCancer", "rarity": "grand", "servant_class": "MoonCancer", "image": "res/冠位徽标/冠位MoonCancer.png"},
-    {"id": 50, "name": "冠位Pretender", "rarity": "grand", "servant_class": "Pretender", "image": "res/冠位徽标/冠位Pretender.png"},
-    {"id": 51, "name": "冠位Rider", "rarity": "grand", "servant_class": "Rider", "image": "res/冠位徽标/冠位Rider.png"},
-    {"id": 52, "name": "冠位Ruler", "rarity": "grand", "servant_class": "Ruler", "image": "res/冠位徽标/冠位Ruler.png"},
-    {"id": 53, "name": "冠位Saber", "rarity": "grand", "servant_class": "Saber", "image": "res/冠位徽标/冠位Saber.png"},
-    {"id": 54, "name": "冠位Shielder", "rarity": "grand", "servant_class": "Shielder", "image": "res/冠位徽标/冠位Shielder.png"}
-  ]
-}
+[
+  {
+    "id": 1,
+    "name": "ALL",
+    "desc": "全阶",
+    "images": [
+      "res/徽标/金卡ALL.png",
+      "res/徽标/铜卡ALL.png",
+      "res/徽标/银卡ALL.png"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Alterego",
+    "desc": "他人格",
+    "images": [
+      "res/冠位徽标/冠位Alterego.png",
+      "res/带标冠位徽标/冠位Alterego.png",
+      "res/带标冠位徽标/冠位Alterego2.png",
+      "res/带标徽标/金卡Alterego.png",
+      "res/带标徽标/铜卡Alterego.png",
+      "res/带标徽标/银卡Alterego.png",
+      "res/带标徽标/黑卡Alterego.png",
+      "res/徽标/金卡Alterego.png",
+      "res/徽标/铜卡Alterego.png",
+      "res/徽标/银卡Alterego.png",
+      "res/徽标/黑卡Alterego.png"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Archer",
+    "desc": "弓阶",
+    "images": [
+      "res/冠位徽标/冠位Archer.png",
+      "res/带标冠位徽标/冠位Archer.png",
+      "res/带标冠位徽标/冠位Archer2.png",
+      "res/带标徽标/金卡Archer.png",
+      "res/带标徽标/铜卡Archer.png",
+      "res/带标徽标/银卡Archer.png",
+      "res/带标徽标/黑卡Archer.png",
+      "res/徽标/金卡Archer.png",
+      "res/徽标/铜卡Archer.png",
+      "res/徽标/银卡Archer.png",
+      "res/徽标/黑卡Archer.png"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Assassin",
+    "desc": "杀阶",
+    "images": [
+      "res/冠位徽标/冠位Assassin.png",
+      "res/带标冠位徽标/冠位Assassin.png",
+      "res/带标冠位徽标/冠位Assassin2.png",
+      "res/带标徽标/金卡Assassin.png",
+      "res/带标徽标/铜卡Assassin.png",
+      "res/带标徽标/银卡Assassin.png",
+      "res/带标徽标/黑卡Assassin.png",
+      "res/徽标/金卡Assassin.png",
+      "res/徽标/铜卡Assassin.png",
+      "res/徽标/银卡Assassin.png",
+      "res/徽标/黑卡Assassin.png"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Avenger",
+    "desc": "复仇者",
+    "images": [
+      "res/冠位徽标/冠位Avenger.png",
+      "res/带标冠位徽标/冠位Avenger.png",
+      "res/带标冠位徽标/冠位Avenger2.png",
+      "res/带标徽标/金卡Avenger.png",
+      "res/带标徽标/铜卡Avenger.png",
+      "res/带标徽标/银卡Avenger.png",
+      "res/带标徽标/黑卡Avenger.png",
+      "res/徽标/金卡Avenger.png",
+      "res/徽标/铜卡Avenger.png",
+      "res/徽标/银卡Avenger.png",
+      "res/徽标/黑卡Avenger.png",
+      "res/扩展徽标/冠位Avenger.png"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Beast",
+    "desc": "兽阶",
+    "images": [
+      "res/冠位徽标/冠位Beast.png",
+      "res/带标冠位徽标/冠位Beast.png",
+      "res/带标冠位徽标/冠位Beast2.png",
+      "res/带标徽标/金卡Beast.png",
+      "res/带标徽标/铜卡Beast.png",
+      "res/带标徽标/银卡Beast.png",
+      "res/徽标/金卡Beast.png",
+      "res/徽标/铜卡Beast.png",
+      "res/徽标/银卡Beast.png",
+      "res/扩展徽标/剧情Beast.png",
+      "res/扩展徽标/剧情Beast2.png",
+      "res/扩展徽标/剧情Beast3.png",
+      "res/扩展徽标/剧情Beast4.png",
+      "res/扩展徽标/剧情Beast5.png",
+      "res/扩展徽标/剧情Beast6.png",
+      "res/扩展徽标/剧情Beast7.png"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Berserker",
+    "desc": "狂阶",
+    "images": [
+      "res/冠位徽标/冠位Berserker.png",
+      "res/带标冠位徽标/冠位Berserker.png",
+      "res/带标冠位徽标/冠位Berserker2.png",
+      "res/带标徽标/金卡Berserker.png",
+      "res/带标徽标/铜卡Berserker.png",
+      "res/带标徽标/银卡Berserker.png",
+      "res/带标徽标/黑卡Berserker.png",
+      "res/徽标/金卡Berserker.png",
+      "res/徽标/铜卡Berserker.png",
+      "res/徽标/银卡Berserker.png",
+      "res/徽标/黑卡Berserker.png"
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Caster",
+    "desc": "术阶",
+    "images": [
+      "res/冠位徽标/冠位Caster.png",
+      "res/带标冠位徽标/冠位Caster.png",
+      "res/带标冠位徽标/冠位Caster2.png",
+      "res/带标徽标/金卡Caster.png",
+      "res/带标徽标/铜卡Caster.png",
+      "res/带标徽标/银卡Caster.png",
+      "res/带标徽标/黑卡Caster.png",
+      "res/徽标/金卡Caster.png",
+      "res/徽标/铜卡Caster.png",
+      "res/徽标/银卡Caster.png",
+      "res/徽标/黑卡Caster.png"
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Foreigner",
+    "desc": "降临者",
+    "images": [
+      "res/冠位徽标/冠位Foreigner.png",
+      "res/带标冠位徽标/冠位Foreigner.png",
+      "res/带标冠位徽标/冠位Foreigner2.png",
+      "res/带标徽标/金卡Foreigner.png",
+      "res/带标徽标/铜卡Foreigner.png",
+      "res/带标徽标/银卡Foreigner.png",
+      "res/带标徽标/黑卡Foreigner.png",
+      "res/徽标/金卡Foreigner.png",
+      "res/徽标/铜卡Foreigner.png",
+      "res/徽标/银卡Foreigner.png",
+      "res/徽标/黑卡Foreigner.png"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Lancer",
+    "desc": "枪阶",
+    "images": [
+      "res/冠位徽标/冠位Lancer.png",
+      "res/带标冠位徽标/冠位Lancer.png",
+      "res/带标冠位徽标/冠位Lancer2.png",
+      "res/带标徽标/金卡Lancer.png",
+      "res/带标徽标/铜卡Lancer.png",
+      "res/带标徽标/银卡Lancer.png",
+      "res/带标徽标/黑卡Lancer.png",
+      "res/徽标/金卡Lancer.png",
+      "res/徽标/铜卡Lancer.png",
+      "res/徽标/银卡Lancer.png",
+      "res/徽标/黑卡Lancer.png"
+    ]
+  },
+  {
+    "id": 11,
+    "name": "MoonCancer",
+    "desc": "月癌",
+    "images": [
+      "res/冠位徽标/冠位MoonCancer.png",
+      "res/带标冠位徽标/冠位MoonCancer.png",
+      "res/带标冠位徽标/冠位MoonCancer2.png",
+      "res/带标徽标/金卡MoonCancer.png",
+      "res/带标徽标/铜卡MoonCancer.png",
+      "res/带标徽标/银卡MoonCancer.png",
+      "res/带标徽标/黑卡MoonCancer.png",
+      "res/徽标/金卡MoonCancer.png",
+      "res/徽标/铜卡MoonCancer.png",
+      "res/徽标/银卡MoonCancer.png",
+      "res/徽标/黑卡MoonCancer.png"
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Pretender",
+    "desc": "伪装者",
+    "images": [
+      "res/冠位徽标/冠位Pretender.png",
+      "res/带标冠位徽标/冠位Pretender.png",
+      "res/带标冠位徽标/冠位Pretender2.png",
+      "res/带标徽标/金卡Pretender.png",
+      "res/带标徽标/铜卡Pretender.png",
+      "res/带标徽标/银卡Pretender.png",
+      "res/带标徽标/黑卡Pretender.png",
+      "res/徽标/金卡Pretender.png",
+      "res/徽标/铜卡Pretender.png",
+      "res/徽标/银卡Pretender.png",
+      "res/徽标/黑卡Pretender.png"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "Rider",
+    "desc": "骑阶",
+    "images": [
+      "res/冠位徽标/冠位Rider.png",
+      "res/带标冠位徽标/冠位Rider.png",
+      "res/带标冠位徽标/冠位Rider2.png",
+      "res/带标徽标/金卡Rider.png",
+      "res/带标徽标/铜卡Rider.png",
+      "res/带标徽标/银卡Rider.png",
+      "res/带标徽标/黑卡Rider.png",
+      "res/徽标/金卡Rider.png",
+      "res/徽标/铜卡Rider.png",
+      "res/徽标/银卡Rider.png",
+      "res/徽标/黑卡Rider.png"
+    ]
+  },
+  {
+    "id": 14,
+    "name": "Ruler",
+    "desc": "裁定者",
+    "images": [
+      "res/冠位徽标/冠位Ruler.png",
+      "res/带标冠位徽标/冠位Ruler.png",
+      "res/带标冠位徽标/冠位Ruler2.png",
+      "res/带标徽标/金卡Ruler.png",
+      "res/带标徽标/铜卡Ruler.png",
+      "res/带标徽标/银卡Ruler.png",
+      "res/带标徽标/黑卡Ruler.png",
+      "res/徽标/金卡Ruler.png",
+      "res/徽标/铜卡Ruler.png",
+      "res/徽标/银卡Ruler.png",
+      "res/徽标/黑卡Ruler.png"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "Saber",
+    "desc": "剑阶",
+    "images": [
+      "res/冠位徽标/冠位Saber.png",
+      "res/带标冠位徽标/冠位Saber.png",
+      "res/带标冠位徽标/冠位Saber2.png",
+      "res/带标徽标/金卡Saber.png",
+      "res/带标徽标/铜卡Saber.png",
+      "res/带标徽标/银卡Saber.png",
+      "res/带标徽标/黑卡Saber.png",
+      "res/徽标/金卡Saber.png",
+      "res/徽标/铜卡Saber.png",
+      "res/徽标/银卡Saber.png",
+      "res/徽标/黑卡Saber.png"
+    ]
+  },
+  {
+    "id": 16,
+    "name": "Shielder",
+    "desc": "盾阶",
+    "images": [
+      "res/冠位徽标/冠位Shielder.png",
+      "res/带标冠位徽标/冠位Shielder.png",
+      "res/带标冠位徽标/冠位Shielder2.png",
+      "res/带标徽标/金卡Shielder.png",
+      "res/带标徽标/铜卡Shielder.png",
+      "res/带标徽标/银卡Shielder.png",
+      "res/带标徽标/黑卡Shielder.png",
+      "res/徽标/金卡Shielder.png",
+      "res/徽标/铜卡Shielder.png",
+      "res/徽标/银卡Shielder.png",
+      "res/徽标/黑卡Shielder.png"
+    ]
+  },
+  {
+    "id": 17,
+    "name": "Extra",
+    "desc": "额外职阶",
+    "images": [
+      "res/冠位徽标/冠位Extra.png",
+      "res/徽标/金卡Extra.png",
+      "res/徽标/铜卡Extra.png",
+      "res/徽标/银卡Extra.png"
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Extra1",
+    "desc": "额外职阶I",
+    "images": [
+      "res/徽标/金卡Extra1.png",
+      "res/徽标/铜卡Extra1.png",
+      "res/徽标/银卡Extra1.png"
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Extra2",
+    "desc": "额外职阶II",
+    "images": [
+      "res/徽标/金卡Extra2.png",
+      "res/徽标/铜卡Extra2.png",
+      "res/徽标/银卡Extra2.png"
+    ]
+  },
+  {
+    "id": 20,
+    "name": "Unkonw",
+    "desc": "未知职阶，反样本分类",
+    "images": [
+      "res/扩展徽标/铜卡Unkonw.png",
+      "res/扩展徽标/铜卡Unkonw2.png",
+      "res/扩展徽标/银卡Unkonw.png"
+    ]
+  },
+  {
+    "id": 21,
+    "name": "Unkonw2",
+    "desc": "新宿卫宫Alter徽标，反样本分类",
+    "images": [
+      "res/扩展徽标/剧情Emiya.png",
+      "res/扩展徽标/剧情Emiya2.png",
+      "res/扩展徽标/剧情Emiya3.png",
+      "res/扩展徽标/剧情Emiya4.png",
+      "res/扩展徽标/剧情Emiya5.png",
+      "res/扩展徽标/剧情Emiya6.png"
+    ]
+  },
+  {
+    "id": 22,
+    "name": "Unkonw3",
+    "desc": "非职阶图标，反样本分类",
+    "images": [
+      "res/扩展徽标/其他Recommend.png"
+    ]
+  },
+  {
+    "id": 23,
+    "name": "Unkonw4",
+    "desc": "非职阶图标，反样本分类",
+    "images": [
+      "res/扩展徽标/其他Union.png"
+    ]
+  },
+  {
+    "id": 24,
+    "name": "Unkonw5",
+    "desc": "非职阶图标，反样本分类",
+    "images": [
+      "res/扩展徽标/其他Extra.png"
+    ]
+  },
+  {
+    "id": 25,
+    "name": "Unkonw6",
+    "desc": "未知职阶，反样本分类",
+    "images": [
+      "res/扩展徽标/剧情Unknow.png",
+      "res/扩展徽标/剧情Unknow2.png"
+    ]
+  }
+]
