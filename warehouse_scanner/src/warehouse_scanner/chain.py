@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import random
-import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Union
@@ -329,10 +329,11 @@ class GridChain(Chain):
 
     @staticmethod
     def _label_font(size: int = 12):
-        for path in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-                     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
-            if Path(path).exists():
-                return ImageFont.truetype(path, size)
+        if sys.platform.startswith('linux'):
+            for path in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+                if Path(path).exists():
+                    return ImageFont.truetype(path, size)
         return ImageFont.load_default()
 
     def place(self, node: ChainNode, idx: int) -> tuple[Image.Image, int, int]:
@@ -377,3 +378,99 @@ class GridChain(Chain):
             ChainNode(canvas).save(output_path)
             grid_nodes.append(ChainNode(output_path))
         return grid_nodes
+
+
+def _split_list(lst: list[ChainNode]):
+    batches: list[list[ChainNode]] = []
+    i = 0
+    while i < len(lst):
+        batches.append(lst[i:i + 6 * 6])
+        i += 6 * 6
+    return batches
+
+
+class SamplesChain(Chain):
+    """样本合成链：字循环乱序切批，用 GridChain（可选 BackgroundChain 底板）产出
+    {output_dir}/images/{train|val} 网格图。
+
+    create_label=True 时同步写出 YOLO 标签 {output_dir}/labels/{train|val}/*.txt
+    （与图片同主干），类别序号为 emblem_classes.json 的 id - 1（YOLO 从 0 开始），
+    坐标为按画布归一化的中心点与宽高。
+    """
+
+    def __init__(self,
+                 name: str = '',
+                 bg_nodes: list[ChainNode] | None = None,
+                 nodes: list[ChainNode] | None = None,
+                 is_train: bool = True,
+                 create_label: bool = True,
+                 loop: int = 5,
+                 draw_label: bool = False,
+                 output_dir: Path = TEMP_DIR):
+        super().__init__(nodes)
+        self.name = name
+        self.is_train = is_train
+        self.create_label = create_label
+        self.loop = loop
+        self.bg_nodes = bg_nodes
+        self.draw_label = draw_label
+        self.output_dir = Path(output_dir)
+        self.class_id = self._class_id(name) if create_label else -1
+
+    @staticmethod
+    def _class_id(name: str) -> int:
+        classes = json.loads((RES_DIR / "emblem_classes.json").read_text(encoding="utf-8"))
+        for entry in classes:
+            if entry["name"] == name:
+                return entry["id"] - 1
+        raise ValueError(f"emblem_classes.json 中不存在分类 {name}")
+
+    def output(self) -> list[ChainNode]:
+        grid_output_dir = self.output_dir / "images" / ("train" if self.is_train else "val")
+        label_output_dir = self.output_dir / "labels" / ("train" if self.is_train else "val")
+
+        for i in range(self.loop):
+            # 同一个序列乱序后标记数据也会修改，不支持浅拷贝也不支持多线程
+            random.shuffle(self.nodes)
+            for j, batch in enumerate(_split_list(self.nodes)):
+                grid_chain = GridChain(
+                    nodes=batch,
+                    draw_label=self.draw_label,
+                    output_dir=grid_output_dir,
+                    offset_x=10,
+                    offset_y=10,
+                    width=640,
+                    height=640,
+                    gap=4,
+                    grid_width=100,
+                    grid_height=100,
+                    column=6,
+                    row=6,
+                    output_img_suffix=f"{self.name}_{i}_{'train' if self.is_train else 'val'}_{j}",
+                    output_img_prefix="grid",
+                    shuffle=False
+                )
+                if not self.bg_nodes is None:
+                    chain = grid_chain.output()
+                    bg_chain = BackgroundChain(bg_nodes=self.bg_nodes, chain=chain)
+                    grid_nodes = bg_chain.output()
+                else:
+                    grid_nodes = grid_chain.output()
+
+                if self.create_label:
+                    for grid_node in grid_nodes:
+                        self._write_label(grid_node.image_path, batch, grid_chain, label_output_dir)
+        return []
+
+    def _write_label(self, image_path: Path, batch: list[ChainNode], grid_chain: GridChain, label_output_dir: Path) -> None:
+        lines = []
+        for node in batch:
+            cx = (node.x + node.width / 2) / grid_chain.width
+            cy = (node.y + node.height / 2) / grid_chain.height
+            nw = node.width / grid_chain.width
+            nh = node.height / grid_chain.height
+            lines.append(f"{self.class_id} {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}")
+        label_path = label_output_dir / (image_path.stem + ".txt")
+        label_path.parent.mkdir(parents=True, exist_ok=True)
+        label_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Wrote label {label_path}")

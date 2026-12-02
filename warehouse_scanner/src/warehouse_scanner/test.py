@@ -1,19 +1,23 @@
 import json
+import shutil
 import unittest
 
 import numpy as np
 from PIL import Image
 
-from warehouse_scanner.chain import BackgroundChain, ChainNode, ClassifyChain, ClassifyChainNode, GridChain
+from warehouse_scanner.chain import BackgroundChain, ChainNode, ClassifyChain, ClassifyChainNode, GridChain, \
+    SamplesChain, BackgroundClipChain
 from warehouse_scanner.config import RES_DIR, ROOT_DIR, TEMP_DIR
 
 CLASSES_JSON = RES_DIR / "emblem_classes.json"
+CLASSES = json.loads(CLASSES_JSON.read_text(encoding="utf-8"))
 EXPECTED_IMAGES = [
     ROOT_DIR / rel
-    for entry in json.loads(CLASSES_JSON.read_text(encoding="utf-8"))
+    for entry in CLASSES
     for rel in entry["images"]
     if (ROOT_DIR / rel).is_file()
 ]
+SABER_ID = next(entry["id"] for entry in CLASSES if entry["name"] == "Saber") - 1
 OUT_DIR = TEMP_DIR / "徽标_test.py"
 
 
@@ -110,6 +114,41 @@ class TestUnit(unittest.TestCase):
             mask = (np.asarray(node.image.convert("RGB")) == red).all(axis=2)
             self.assertTrue(mask.any(), "标注边框/文字应绘制到合成图上")
             print(f"\n=== 标注绘制图: {node.image_path} ===")
+
+    def test_samples_output(self):
+        chain = make_chain()
+        chain.output()
+        bg_nodes = BackgroundClipChain(bg_dir=RES_DIR / "background", output_size=(640, 640)).output()
+        out_dir = TEMP_DIR / "samples_test"
+        shutil.rmtree(out_dir, ignore_errors=True)
+        loop = 2
+
+        # 正样本：create_label=True，每张网格图对应一份 YOLO 标签
+        SamplesChain(bg_nodes=bg_nodes, name="Saber", nodes=chain.search(["Saber"]),
+                     is_train=True, create_label=True, loop=loop, output_dir=out_dir).output()
+        # 反样本：create_label=False，只出图不出 txt
+        SamplesChain(bg_nodes=bg_nodes, name="Saber", nodes=chain.exclude(["Saber"]),
+                     is_train=False, create_label=False, loop=loop, output_dir=out_dir, draw_label=True).output()
+
+        positive_count = len(chain.search(["Saber"]))
+        images = sorted((out_dir / "images" / "train").glob("grid_*_Saber_*_train_*.png"))
+        self.assertTrue(images)
+        for image in images:
+            label = out_dir / "labels" / "train" / (image.stem + ".txt")
+            self.assertTrue(label.exists(), f"缺少标签 {label}")
+            rows = [line.split() for line in label.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(rows), positive_count)
+            for row in rows:
+                self.assertEqual(len(row), 5)
+                self.assertEqual(int(row[0]), SABER_ID)
+                values = [float(v) for v in row[1:]]
+                self.assertTrue(all(0.0 <= v <= 1.0 for v in values), row)
+            print(f"{image.name} -> class={SABER_ID}, {len(rows)} 行 YOLO 标注")
+
+        val_images = sorted((out_dir / "images" / "val").glob("grid_*_Saber_*_val_*.png"))
+        self.assertTrue(val_images)
+        for image in val_images:
+            self.assertFalse((out_dir / "labels" / "val" / (image.stem + ".txt")).exists())
 
 
 if __name__ == "__main__":
