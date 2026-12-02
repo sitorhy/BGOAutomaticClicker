@@ -236,7 +236,7 @@ class ClassifyChain(Chain):
     JSON 每项为 {id, name, desc, images}，images 是相对项目根的路径；职阶取 name，
     稀有度取文件名中文前缀（如 金卡/冠位/剧情）。黑卡附加 "铁卡" 别名，
     Extra1/Extra2 附加 "Extra" 别名。search(tags) 返回 tags 全部命中的节点，
-    与 output 同类型，可直接作为输出口接入后续链。
+    exclude(tags) 返回其余节点，二者与 output 同类型，可直接作为输出口接入后续链。
     """
 
     def __init__(self, classes_json: Path = RES_DIR / "emblem_classes.json"):
@@ -277,6 +277,11 @@ class ClassifyChain(Chain):
     def search(self, tags: list[str]) -> list[ChainNode]:
         wanted = set(tags)
         return [node for node in self.output() if wanted.issubset(node.tags)]
+
+    def exclude(self, tags: list[str]) -> list[ChainNode]:
+        # search 的反方法：只保留未同时命中全部 tags 的节点
+        wanted = set(tags)
+        return [node for node in self.output() if not wanted.issubset(node.tags)]
 
 
 class GridChain(Chain):
