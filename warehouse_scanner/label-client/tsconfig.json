@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    // Vite 的 TS 转换只读取项目根的 tsconfig.json，不会跟随 references，
+    // axios-annotations 依赖旧装饰器语义，这里必须重复声明。
+    "experimentalDecorators": true
+  },
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

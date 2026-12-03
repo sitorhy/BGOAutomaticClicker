@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import sys
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -27,9 +28,10 @@ FONT_CANDIDATES = (
 
 
 def load_cjk_font() -> ImageFont.FreeTypeFont | None:
-    for path in FONT_CANDIDATES:
-        if Path(path).is_file():
-            return ImageFont.truetype(path, LABEL_FONT_SIZE)
+    if sys.platform.startswith('linux'):
+        for path in FONT_CANDIDATES:
+            if Path(path).is_file():
+                return ImageFont.truetype(path, LABEL_FONT_SIZE)
     return None
 
 

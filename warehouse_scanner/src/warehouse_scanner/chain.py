@@ -44,6 +44,7 @@ class ChainNode:
         self.y = 0
         self.width = 0
         self.height = 0
+        self.id = -1
         # 备注文本 跟标注无关，绘制在图片上的额外信息
         self.mark = ""
 
@@ -270,6 +271,7 @@ class ClassifyChain(Chain):
                     continue
                 node = ClassifyChainNode(image_path, tags=self.tags_for(image_path, entry["name"]))
                 node.mark = image_path.stem
+                node.id = entry["id"]
                 nodes.append(node)
         self.nodes = nodes
         return nodes
@@ -415,15 +417,6 @@ class SamplesChain(Chain):
         self.bg_nodes = bg_nodes
         self.draw_label = draw_label
         self.output_dir = Path(output_dir)
-        self.class_id = self._class_id(name) if create_label else -1
-
-    @staticmethod
-    def _class_id(name: str) -> int:
-        classes = json.loads((RES_DIR / "emblem_classes.json").read_text(encoding="utf-8"))
-        for entry in classes:
-            if entry["name"] == name:
-                return entry["id"] - 1
-        raise ValueError(f"emblem_classes.json 中不存在分类 {name}")
 
     def output(self) -> list[ChainNode]:
         grid_output_dir = self.output_dir / "images" / ("train" if self.is_train else "val")
@@ -469,7 +462,7 @@ class SamplesChain(Chain):
             cy = (node.y + node.height / 2) / grid_chain.height
             nw = node.width / grid_chain.width
             nh = node.height / grid_chain.height
-            lines.append(f"{self.class_id} {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}")
+            lines.append(f"{node.id} {cx:.6f} {cy:.6f} {nw:.6f} {nh:.6f}")
         label_path = label_output_dir / (image_path.stem + ".txt")
         label_path.parent.mkdir(parents=True, exist_ok=True)
         label_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

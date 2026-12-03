@@ -1,0 +1,23 @@
+[project]
+name = "label-server"
+version = "0.1.0"
+description = "标注服务后端"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.0",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "uvicorn[standard]>=0.55.0",
+    "warehouse-scanner",
+]
+
+[project.scripts]
+label-server = "label_server.main:run"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+warehouse-scanner = { workspace = true }

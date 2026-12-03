@@ -25,6 +25,11 @@ build-backend = "uv_build"
 testpaths = ["src/warehouse_scanner"]
 python_files = ["test.py", "test_*.py"]
 
+[tool.uv.workspace]
+members = [
+    "label-server",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
