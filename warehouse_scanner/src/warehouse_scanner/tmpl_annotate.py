@@ -188,6 +188,46 @@ def nms(detections: list[dict], iou_threshold: float, lower_better: bool = False
     return [ordered[int(i)] for i in indices]
 
 
+def save_marked_image(image: np.ndarray, detections: Sequence[dict],
+                      marked_dir: Path, image_path: Path) -> Path:
+    marked_dir = Path(marked_dir)
+    marked_dir.mkdir(parents=True, exist_ok=True)
+    annotated = image.copy()
+    for detection in detections:
+        color = class_color(detection["class_id"])
+        cv2.rectangle(
+            annotated,
+            (detection["x"], detection["y"]),
+            (detection["x"] + detection["width"], detection["y"] + detection["height"]),
+            color,
+            2,
+        )
+    font = load_cjk_font()
+    if font is not None:
+        pil_image = Image.fromarray(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))
+        draw = ImageDraw.Draw(pil_image)
+        for detection in detections:
+            color = class_color(detection["class_id"])
+            label = f"{detection['name']} {detection['score']:.2f}"
+            draw.text(
+                (detection["x"], max(4, detection["y"] - LABEL_FONT_SIZE - 6)), label,
+                font=font, fill=color[::-1], stroke_width=2, stroke_fill=(0, 0, 0),
+            )
+        annotated = cv2.cvtColor(np.asarray(pil_image), cv2.COLOR_RGB2BGR)
+    else:
+        for detection in detections:
+            color = class_color(detection["class_id"])
+            fallback = f"class {detection['class_id']} {detection['score']:.2f}"
+            cv2.putText(
+                annotated, fallback, (detection["x"], max(18, detection["y"] - 6)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2, cv2.LINE_AA,
+            )
+    marked_path = marked_dir / f"{Path(image_path).stem}_marked.png"
+    if not cv2.imwrite(str(marked_path), annotated):
+        raise OSError(f"无法保存标记图: {marked_path}")
+    return marked_path
+
+
 def annotate(
     image_path: Path,
     templates: Sequence[Path],
@@ -246,41 +286,7 @@ def annotate(
     )
 
     if marked_dir is not None:
-        marked_dir = Path(marked_dir)
-        marked_dir.mkdir(parents=True, exist_ok=True)
-        annotated = image.copy()
-        for detection in detections:
-            color = class_color(detection["class_id"])
-            cv2.rectangle(
-                annotated,
-                (detection["x"], detection["y"]),
-                (detection["x"] + detection["width"], detection["y"] + detection["height"]),
-                color,
-                2,
-            )
-        font = load_cjk_font()
-        if font is not None:
-            pil_image = Image.fromarray(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))
-            draw = ImageDraw.Draw(pil_image)
-            for detection in detections:
-                color = class_color(detection["class_id"])
-                label = f"{detection['name']} {detection['score']:.2f}"
-                draw.text(
-                    (detection["x"], max(4, detection["y"] - LABEL_FONT_SIZE - 6)), label,
-                    font=font, fill=color[::-1], stroke_width=2, stroke_fill=(0, 0, 0),
-                )
-            annotated = cv2.cvtColor(np.asarray(pil_image), cv2.COLOR_RGB2BGR)
-        else:
-            for detection in detections:
-                color = class_color(detection["class_id"])
-                fallback = f"class {detection['class_id']} {detection['score']:.2f}"
-                cv2.putText(
-                    annotated, fallback, (detection["x"], max(18, detection["y"] - 6)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2, cv2.LINE_AA,
-                )
-        marked_path = marked_dir / f"{image_path.stem}_marked.png"
-        if not cv2.imwrite(str(marked_path), annotated):
-            raise OSError(f"无法保存标记图: {marked_path}")
+        save_marked_image(image, detections, marked_dir, image_path)
 
     return detections
 
