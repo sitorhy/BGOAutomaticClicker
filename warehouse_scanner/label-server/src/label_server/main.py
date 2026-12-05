@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from PIL import Image
@@ -26,6 +26,7 @@ app.add_middleware(
 INPUT_DIRS = [ RES_DIR / "input_chain_01", RES_DIR / "input_chain_02" ]
 EMBLEM_CLASSES_PATH = RES_DIR / "emblem_classes.json"
 LABELS_DIR = ROOT_DIR / "labels"
+NEGATIVE_DIR = ROOT_DIR / "negative"
 
 # 自动检测的模板范围：徽标 + 冠位徽标两个目录，外加扩展徽标的其他Union
 DETECT_TEMPLATE_DIRS = [RES_DIR / "徽标", RES_DIR / "冠位徽标"]
@@ -164,6 +165,15 @@ def save_detect_cache(request: SaveLabelsRequest) -> dict[str, Any]:
     return label_result(target, labels)
 
 
+@app.delete("/api/detect-cache")
+def delete_detect_cache(path: str) -> dict[str, bool]:
+    """删除指定图片的检测缓存，便于重新检测。返回删除后的缓存状态。"""
+    target = resolve_input_file(path)
+    labels_path = labels_path_of(target)
+    labels_path.unlink(missing_ok=True)
+    return {"exists": labels_path.is_file()}
+
+
 @app.post("/api/auto-detect")
 def auto_detect(request: DetectRequest) -> dict[str, Any]:
     """用 detect_templates() 的模板检测指定图片，返回 YOLO 标签。
@@ -211,6 +221,68 @@ def auto_detect_gpu(request: DetectRequest) -> dict[str, Any]:
                 classes_json=EMBLEM_CLASSES_PATH,
             )
     return label_result(target, read_labels(labels_path))
+
+
+class NegativeRequest(BaseModel):
+    path: str
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+@app.get("/api/negatives")
+def list_negatives(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(9, ge=1, le=99, alias="pageSize"),
+) -> dict[str, Any]:
+    """按修改时间倒序分页返回 negative/ 下的反样本图片名。"""
+    if not NEGATIVE_DIR.is_dir():
+        return {"total": 0, "page": page, "pageSize": page_size, "items": []}
+    files = sorted(
+        (
+            path
+            for path in NEGATIVE_DIR.iterdir()
+            if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
+        ),
+        key=lambda path: (path.stat().st_mtime, path.name),
+        reverse=True,
+    )
+    start = (page - 1) * page_size
+    return {
+        "total": len(files),
+        "page": page,
+        "pageSize": page_size,
+        "items": [path.name for path in files[start:start + page_size]],
+    }
+
+
+@app.get("/api/negatives/content")
+def read_negative_image(name: str) -> FileResponse:
+    """按文件名返回 negative/ 下的反样本图片，供前端网格预览。"""
+    if Path(name).name != name:
+        raise HTTPException(status_code=403, detail="invalid file name")
+    target = NEGATIVE_DIR / name
+    if not target.is_file():
+        raise HTTPException(status_code=404, detail="file not found")
+    return FileResponse(target)
+
+
+@app.post("/api/negatives")
+def add_negative(request: NegativeRequest) -> dict[str, Any]:
+    """裁剪输入图片的指定区域，保存为 negative/ 下的反样本切片。"""
+    target = resolve_input_file(request.path)
+    NEGATIVE_DIR.mkdir(parents=True, exist_ok=True)
+    with Image.open(target) as image:
+        image = image.convert("RGB")
+        left = min(max(0, request.x), image.width - 1)
+        top = min(max(0, request.y), image.height - 1)
+        right = min(max(left + 1, request.x + request.width), image.width)
+        bottom = min(max(top + 1, request.y + request.height), image.height)
+        crop = image.crop((left, top, right, bottom))
+        name = f"{target.stem}_{left}_{top}_{right - left}x{bottom - top}.png"
+        crop.save(NEGATIVE_DIR / name, format="PNG")
+    return {"file": name}
 
 
 def run() -> None:

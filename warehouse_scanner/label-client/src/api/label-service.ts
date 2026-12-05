@@ -25,6 +25,24 @@ export interface DetectCacheState {
   exists: boolean
 }
 
+export interface NegativePage {
+  total: number
+  page: number
+  pageSize: number
+  items: string[]
+}
+
+export interface AddNegativeResult {
+  file: string
+}
+
+/** 反样本切片的图片地址，`name` 为 negative 目录下的文件名 */
+export function negativeImageUrl(name: string): string {
+  const url = new URL('/api/negatives/content', serverConfig.origin)
+  url.searchParams.set('name', name)
+  return url.toString()
+}
+
 /** `<img>` 等非 axios 场景使用的图片地址 */
 export function inputFileUrl(path: string): string {
   const url = new URL('/api/input-files/content', serverConfig.origin)
@@ -87,5 +105,27 @@ export class LabelService extends Service {
   @RequestBody()
   saveDetectCache(body: { path: string; text: string }) {
     return Expect<AutoDetectResult>({ body })
+  }
+
+  /** [DELETE] http://localhost:8000/api/detect-cache?path= */
+  @RequestMapping('/detect-cache', 'DELETE')
+  @RequestParam('path')
+  deleteDetectCache(path: string) {
+    return Expect<DetectCacheState>({ path })
+  }
+
+  /** [GET] http://localhost:8000/api/negatives?page=&pageSize= */
+  @RequestMapping('/negatives', 'GET')
+  @RequestParam('page')
+  @RequestParam('pageSize')
+  listNegatives(params: { page: number; pageSize: number }) {
+    return Expect<NegativePage>({ ...params })
+  }
+
+  /** [POST] http://localhost:8000/api/negatives */
+  @RequestMapping('/negatives', 'POST')
+  @RequestBody()
+  addNegative(body: { path: string; x: number; y: number; width: number; height: number }) {
+    return Expect<AddNegativeResult>({ body })
   }
 }

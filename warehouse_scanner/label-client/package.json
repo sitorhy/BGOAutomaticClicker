@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
     "axios": "^1.22.0",
     "axios-annotations": "^3.1.1",
     "element-plus": "^2.14.9",

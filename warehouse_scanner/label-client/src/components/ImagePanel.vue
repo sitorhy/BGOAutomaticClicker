@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 import type { AutoDetectResult, InputFile } from '../api'
 import { inputFileUrl } from '../api'
@@ -13,7 +13,11 @@ const props = defineProps<{
   locked: boolean;
 }>()
 
-const emit = defineEmits<{ select: [box: LabelBox]; update: [rect: LabelRect] }>()
+const emit = defineEmits<{
+  select: [box: LabelBox];
+  update: [rect: LabelRect];
+  addAt: [point: { x: number; y: number }];
+}>()
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
 
@@ -30,13 +34,78 @@ interface Drag {
 
 const imageEl = ref<HTMLImageElement | null>(null)
 const previewEl = ref<HTMLDivElement | null>(null)
+const stageEl = ref<HTMLDivElement | null>(null)
+
+/** 右键菜单：视口坐标定位，附带换算后的图片像素坐标 */
+const menu = ref<{ clientX: number; clientY: number; x: number; y: number } | null>(null)
+
+function closeMenu() {
+  menu.value = null
+  window.removeEventListener('pointerdown', onOutsidePointer, true)
+  window.removeEventListener('keydown', onMenuKeydown)
+  window.removeEventListener('scroll', closeMenu, true)
+  window.removeEventListener('contextmenu', closeMenu, true)
+  window.removeEventListener('resize', closeMenu)
+}
+
+function onOutsidePointer(event: PointerEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('.context-menu')) return
+  closeMenu()
+}
+
+function onMenuKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMenu()
+}
+
+function onContextMenu(event: MouseEvent) {
+  const result = props.result
+  const el = stageEl.value
+  if (props.locked || !result || !el) return
+  event.preventDefault()
+  closeMenu()
+  const rect = el.getBoundingClientRect()
+  const step = displayStep() || 1
+  const clamp = (value: number, size: number) => Math.max(0, Math.min(Math.round(value), Math.max(0, size - 1)))
+  menu.value = {
+    clientX: Math.min(event.clientX, window.innerWidth - 128),
+    clientY: Math.min(event.clientY, window.innerHeight - 44),
+    x: clamp((event.clientX - rect.left) / step, result.width),
+    y: clamp((event.clientY - rect.top) / step, result.height),
+  }
+  window.addEventListener('pointerdown', onOutsidePointer, true)
+  window.addEventListener('keydown', onMenuKeydown)
+  window.addEventListener('scroll', closeMenu, true)
+  window.addEventListener('contextmenu', closeMenu, true)
+  window.addEventListener('resize', closeMenu)
+}
+
+function confirmAdd() {
+  const point = menu.value
+  closeMenu()
+  if (point) emit('addAt', { x: point.x, y: point.y })
+}
+
+onBeforeUnmount(closeMenu)
 
 /** 新增的框固定在左上角，滚动区拉回原点才不会落在视野外 */
 function scrollToOrigin() {
   previewEl.value?.scrollTo({ left: 0, top: 0 })
 }
 
-defineExpose({ scrollToOrigin })
+/** 把标签框滚到预览区中央，框比视口大时尽量露出中心 */
+function scrollToBox(rect: LabelRect) {
+  const el = previewEl.value
+  if (!el) return
+  const step = displayStep()
+  el.scrollTo({
+    left: Math.max(0, (rect.x + rect.width / 2) * step - el.clientWidth / 2),
+    top: Math.max(0, (rect.y + rect.height / 2) * step - el.clientHeight / 2),
+    behavior: 'smooth',
+  })
+}
+
+defineExpose({ scrollToOrigin, scrollToBox })
 
 let drag: Drag | null = null
 
@@ -128,7 +197,7 @@ function onMove(event: PointerEvent) {
 
 <template>
   <div v-if="file" ref="previewEl" class="preview">
-    <div class="stage" :style="result ? `width:${result.width}px;height:${result.height}px` : ''">
+    <div ref="stageEl" class="stage" :style="result ? `width:${result.width}px;height:${result.height}px` : ''" @contextmenu="onContextMenu">
       <img ref="imageEl" class="preview-image" :src="src" :alt="file.file" draggable="false" />
       <div v-if="boxes.length" class="overlay" :class="{ 'overlay-locked': locked }">
         <div
@@ -150,6 +219,16 @@ function onMove(event: PointerEvent) {
         </div>
       </div>
     </div>
+    <Teleport to="body">
+      <ul
+        v-if="menu"
+        class="context-menu"
+        :style="{ left: `${menu.clientX}px`, top: `${menu.clientY}px` }"
+        @contextmenu.prevent
+      >
+        <li class="context-menu-item" @click="confirmAdd">添加标签</li>
+      </ul>
+    </Teleport>
   </div>
   <el-empty v-else description="点击左侧文件查看原图" />
 </template>
@@ -158,6 +237,32 @@ function onMove(event: PointerEvent) {
 .preview {
   height: 100%;
   overflow: auto;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 4000;
+  margin: 0;
+  padding: 4px 0;
+  min-width: 120px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 4px;
+  background-color: var(--el-bg-color);
+  box-shadow: var(--el-box-shadow-light);
+  list-style: none;
+  user-select: none;
+}
+
+.context-menu-item {
+  padding: 6px 16px;
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.context-menu-item:hover {
+  background-color: var(--el-fill-color-light);
+  color: var(--el-color-primary);
 }
 
 .stage {
@@ -183,7 +288,7 @@ function onMove(event: PointerEvent) {
 .box {
   position: absolute;
   box-sizing: border-box;
-  border: 2px solid var(--box-color);
+  border: 3px solid var(--box-color);
   pointer-events: auto;
   cursor: pointer;
   touch-action: none;
@@ -202,7 +307,8 @@ function onMove(event: PointerEvent) {
   padding: 0 3px;
   background-color: var(--box-color);
   color: #fff;
-  font-size: 11px;
+  font-size: 14px;
+  text-shadow: black 1px 1px;
   line-height: 14px;
   white-space: nowrap;
 }

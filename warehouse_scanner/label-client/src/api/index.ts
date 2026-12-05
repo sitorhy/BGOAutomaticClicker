@@ -9,5 +9,11 @@ export const ApiManager = {
 }
 
 export { serverConfig } from './config'
-export type { AutoDetectResult, EmblemClass, InputFile } from './label-service'
-export { emblemClassImageUrl, inputFileUrl, LabelService } from './label-service'
+export type {
+  AddNegativeResult,
+  AutoDetectResult,
+  EmblemClass,
+  InputFile,
+  NegativePage,
+} from './label-service'
+export { emblemClassImageUrl, inputFileUrl, LabelService, negativeImageUrl } from './label-service'
