@@ -1,4 +1,6 @@
+import ctypes
 import json
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -49,21 +51,77 @@ def list_emblem_classes() -> list[dict[str, Any]]:
     return json.loads(EMBLEM_CLASSES_PATH.read_text(encoding="utf-8"))
 
 
+_AT_FDCWD = -100
+_STATX_BTIME = 0x800
+
+
+class _StatxTimestamp(ctypes.Structure):
+    _fields_ = [
+        ("tv_sec", ctypes.c_int64),
+        ("tv_nsec", ctypes.c_uint32),
+        ("reserved", ctypes.c_int32),
+    ]
+
+
+class _Statx(ctypes.Structure):
+    _fields_ = [
+        ("mask", ctypes.c_uint32),
+        ("blksize", ctypes.c_uint32),
+        ("attributes", ctypes.c_uint64),
+        ("nlink", ctypes.c_uint32),
+        ("uid", ctypes.c_uint32),
+        ("gid", ctypes.c_uint32),
+        ("mode", ctypes.c_uint16),
+        ("spare0", ctypes.c_uint16),
+        ("ino", ctypes.c_uint64),
+        ("size", ctypes.c_uint64),
+        ("blocks", ctypes.c_uint64),
+        ("attributes_mask", ctypes.c_uint64),
+        ("atime", _StatxTimestamp),
+        ("btime", _StatxTimestamp),
+        ("ctime", _StatxTimestamp),
+        ("mtime", _StatxTimestamp),
+        ("rdev_major", ctypes.c_uint32),
+        ("rdev_minor", ctypes.c_uint32),
+        ("dev_major", ctypes.c_uint32),
+        ("dev_minor", ctypes.c_uint32),
+        ("mnt_id", ctypes.c_uint64),
+        ("dio_mem_align", ctypes.c_uint32),
+        ("dio_offset_align", ctypes.c_uint32),
+        ("spare3", ctypes.c_uint64 * 12),
+    ]
+
+
+_libc = ctypes.CDLL(None, use_errno=True)
+_statx = getattr(_libc, "statx", None)
+if _statx is not None:
+    _statx.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint, ctypes.POINTER(_Statx)]
+    _statx.restype = ctypes.c_int
+
+
+def file_birth_time(path: Path) -> float:
+    """文件创建时间；statx 不可用或文件系统不记录 btime 时退回 ctime。"""
+    if _statx is not None:
+        buf = _Statx()
+        if _statx(_AT_FDCWD, os.fsencode(path), 0, _STATX_BTIME, ctypes.byref(buf)) == 0 and buf.mask & _STATX_BTIME:
+            return buf.btime.tv_sec + buf.btime.tv_nsec / 1e9
+    return path.stat().st_ctime
+
+
 @app.get("/api/input-files")
 def list_input_files() -> list[dict[str, str]]:
-    """列出 INPUT_DIRS 下的待标注文件。"""
-    files: list[dict[str, str]] = []
-    for input_dir in INPUT_DIRS:
-        for path in sorted(input_dir.iterdir()):
-            if path.is_file():
-                files.append(
-                    {
-                        "file": path.name,
-                        "type": path.suffix.lstrip("."),
-                        "path": str(path),
-                    }
-                )
-    return files
+    """列出 INPUT_DIRS 下的待标注文件，按文件创建时间递增排序。"""
+    files = [
+        path
+        for input_dir in INPUT_DIRS
+        for path in input_dir.iterdir()
+        if path.is_file()
+    ]
+    files.sort(key=lambda path: (file_birth_time(path), path.name))
+    return [
+        {"file": path.name, "type": path.suffix.lstrip("."), "path": str(path)}
+        for path in files
+    ]
 
 
 def resolve_input_file(path: str) -> Path:

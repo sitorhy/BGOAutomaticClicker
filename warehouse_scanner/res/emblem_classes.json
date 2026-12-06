@@ -323,7 +323,9 @@
     "images": [
       "res/扩展徽标/铜卡Unkonw.png",
       "res/扩展徽标/铜卡Unkonw2.png",
-      "res/扩展徽标/银卡Unkonw.png"
+      "res/扩展徽标/银卡Unkonw.png",
+      "res/扩展徽标/剧情Unknow.png",
+      "res/扩展徽标/剧情Unknow2.png"
     ]
   },
   {
@@ -361,15 +363,6 @@
     "desc": "非职阶图标，反样本分类",
     "images": [
       "res/扩展徽标/其他Extra.png"
-    ]
-  },
-  {
-    "id": 25,
-    "name": "Unkonw6",
-    "desc": "未知职阶，反样本分类",
-    "images": [
-      "res/扩展徽标/剧情Unknow.png",
-      "res/扩展徽标/剧情Unknow2.png"
     ]
   }
 ]

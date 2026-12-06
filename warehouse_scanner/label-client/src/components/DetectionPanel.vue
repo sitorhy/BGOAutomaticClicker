@@ -17,10 +17,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ detect: []; detectGpu: []; add: []; select: [row: LabelRow]; remove: [index: number]; save: []; deleteCache: [] }>()
 
-/** 过小标记的级别：≤25 为错误，≤42 为警告，两者都按宽高同时判定 */
+/** 过小标记的级别：≤25 为错误，≤38 为警告，两者都按宽高同时判定 */
 function sizeLevel(row: LabelRow): 'error' | 'warn' | null {
   if (row.width <= 25 && row.height <= 25) return 'error'
-  if (row.width <= 42 && row.height <= 42) return 'warn'
+  if (row.width <= 38 && row.height <= 38) return 'warn'
   return null
 }
 
@@ -30,11 +30,11 @@ const levelByIndex = computed(() => new Map(props.rows.map((row) => [row.index, 
 <template>
   <div class="panel">
     <el-button-group class="actions">
-      <el-button type="primary" :loading="detecting" :disabled="!file || detecting || saving" @click="emit('detect')">
-        自动检测
-      </el-button>
       <el-button type="primary" plain :loading="detecting" :disabled="!file || detecting || saving" @click="emit('detectGpu')">
         自动检测(GPU)
+      </el-button>
+      <el-button type="primary" :loading="detecting" :disabled="!file || detecting || saving" @click="emit('detect')">
+        自动检测
       </el-button>
     </el-button-group>
     <el-button-group class="actions">
@@ -70,7 +70,7 @@ const levelByIndex = computed(() => new Map(props.rows.map((row) => [row.index, 
             <el-icon
               v-if="levelByIndex.get(row.index)"
               :class="`size-${levelByIndex.get(row.index)}`"
-              :title="levelByIndex.get(row.index) === 'error' ? '尺寸过小（≤25px）' : '尺寸偏小（≤42px）'"
+              :title="levelByIndex.get(row.index) === 'error' ? '尺寸过小（≤25px）' : '尺寸偏小（≤38px）'"
             >
               <CircleCloseFilled v-if="levelByIndex.get(row.index) === 'error'" />
               <WarningFilled v-else />
