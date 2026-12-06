@@ -43,7 +43,8 @@ def main() -> None:
     # 参数量：
     # yolov8n.pt  ~3.2M
     # yolov8s.pt  ~11.2M
-    model = YOLO(ROOT_DIR / "yolov8n.pt")
+    base_model = ROOT_DIR / "yolov8n.pt"
+    model = YOLO(base_model)
 
     # 全量微调参数配置（默认不冻结任何层，即所有权重均可更新）
     results = model.train(
@@ -63,7 +64,7 @@ def main() -> None:
         freeze=None,           # None 或 0 表示不冻结层，执行全量微调
         amp=True,              # 混合精度训练，加快速度并降低显存占用
         project=str(TEMP_DIR / "runs" / f"detect_{IMG_SIZE}"),
-        name=f"yolov8s_full_ft_{IMG_SIZE}",
+        name=f"{base_model.stem}_full_ft_{IMG_SIZE}",
         exist_ok=True,
         verbose=True,
     )
@@ -71,7 +72,8 @@ def main() -> None:
     # 训练完成后，自动加载最佳权重在验证集上评估
     best_weight_path = Path(results.save_dir) / "weights" / "best.pt"
     best_model = YOLO(str(best_weight_path))
-    metrics = best_model.val(data=str(dataset_yaml), split="val", imgsz=IMG_SIZE)
+    metrics = best_model.val(data=str(dataset_yaml), split="val", imgsz=IMG_SIZE,
+                             project=str(results.save_dir), name="val")
     print(f"Best weights saved to: {best_weight_path}")
     print(f"mAP50: {metrics.box.map50:.4f}, mAP50-95: {metrics.box.map:.4f}")
 
